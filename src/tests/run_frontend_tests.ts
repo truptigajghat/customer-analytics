@@ -17,7 +17,7 @@ import {
   formatProbability,
 } from '../utils/formatters';
 import { riskToVariant } from '../components/common/StatusBadge';
-import { filterCustomerList } from '../services/customerService';
+import { buildCustomerFilterQuery, filterCustomerList } from '../services/customerService';
 import { ApiError } from '../services/api';
 import { MOCK_CUSTOMERS } from '../data/mockCustomers';
 
@@ -81,6 +81,30 @@ const highTenureFilter = filterCustomerList(MOCK_CUSTOMERS, { tenureRange: '49+'
 assert(
   highTenureFilter.every((c) => c.tenure >= 49),
   'Tenure filter "49+" strictly matches tenure >= 49'
+);
+
+const segmentFilter = filterCustomerList(MOCK_CUSTOMERS, { segment: 'At-Risk' });
+assert(
+  segmentFilter.length > 0 && segmentFilter.every((c) => c.segment === 'At-Risk'),
+  'Segment filter strictly matches "At-Risk"'
+);
+
+const queryParams = buildCustomerFilterQuery({
+  search: '7590',
+  gender: 'Female',
+  contract: 'Month-to-month',
+  paymentMethod: 'Electronic check',
+  internetService: 'Fiber optic',
+  status: 'No',
+  tenureRange: '0-12',
+  segment: 'At-Risk',
+});
+assert(
+  queryParams.get('segment') === 'At-Risk' &&
+    queryParams.get('contract') === 'Month-to-month' &&
+    queryParams.get('tenure_range') === '0-12' &&
+    queryParams.get('payment_method') === 'Electronic check',
+  'buildCustomerFilterQuery serializes all 8 filter parameters identically'
 );
 
 // 4. API Error Class

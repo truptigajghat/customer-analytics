@@ -175,7 +175,9 @@ export function Navbar({ onOpenMobileMenu }: NavbarProps) {
             <div className="absolute right-0 mt-1.5 w-80 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl">
               {searchMatches.length === 0 ? (
                 <div className="px-4 py-3 text-xs text-[var(--text-secondary)]">
-                  No matching customers in sample directory.
+                  {USE_DEMO_DATA
+                    ? 'No matching customers in sample directory.'
+                    : 'No matching customers found.'}
                 </div>
               ) : (
                 <ul className="divide-y divide-[var(--border-subtle)]">

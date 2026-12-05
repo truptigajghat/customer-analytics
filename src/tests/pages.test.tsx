@@ -105,6 +105,8 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
       expect(screen.getByText(/Telecom subscriber retention overview/i)).toBeDefined();
     });
 
+    expect(screen.getByText(/Portfolio-wide KPIs/i)).toBeDefined();
+    expect(screen.queryByText(/Sample preview dataset/i)).toBeNull();
     expect(screen.getByText(/Total Customers/i)).toBeDefined();
     expect(screen.getByText(/7,043/i)).toBeDefined();
     expect(screen.getByText(/Monthly Recurring Revenue/i)).toBeDefined();
@@ -157,7 +159,8 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
       expect(screen.getByText(/Select or Look Up Customer/i)).toBeDefined();
     });
 
-    expect(screen.getByText(/Load Prediction Preview/i)).toBeDefined();
+    expect(screen.getByText(/Run Churn Prediction/i)).toBeDefined();
+    expect(screen.queryByText(/Load Prediction Preview/i)).toBeNull();
 
     // Prediction results rendered
     await waitFor(() => {
@@ -188,6 +191,7 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
     expect(screen.getByText(/\$86,948/i)).toBeDefined();
     expect(screen.getByText(/Key Churn Drivers/i)).toBeDefined();
     expect(screen.getByText(/Month-to-Month Contracts/i)).toBeDefined();
+    expect(screen.getByText(/Preview Feature \(No AI\/LLM Connected\)/i)).toBeDefined();
   });
 
   it('8. AppLayout renders navigation bar and routing links across all 6 sections', async () => {
@@ -227,5 +231,135 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
 
     expect(screen.getByText(/Unable to load data/i)).toBeDefined();
     expect(screen.getByRole('button', { name: /Retry Request/i })).toBeDefined();
+  });
+
+  it('10. Customer Analytics forwards filters (including segment) and renders filtered/empty summary cards', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = input.toString();
+      if (url.includes('/api/v1/analytics/customers')) {
+        if (url.includes('search=NO-MATCH')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ...FIXTURE_ANALYTICS,
+              totalCustomers: 7043,
+              filteredCount: 0,
+              avgMonthlyCharges: 0,
+            }),
+          } as Response);
+        }
+        if (url.includes('segment=At-Risk')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ...FIXTURE_ANALYTICS,
+              totalCustomers: 7043,
+              filteredCount: 992,
+              avgMonthlyCharges: 87.65,
+            }),
+          } as Response);
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => FIXTURE_ANALYTICS,
+        } as Response);
+      }
+      if (url.includes('/api/v1/customers')) {
+        if (url.includes('search=NO-MATCH')) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({
+              items: [],
+              total: 0,
+              page: 1,
+              pageSize: 10,
+              totalPages: 1,
+              isDemoData: false,
+            }),
+          } as Response);
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => FIXTURE_CUSTOMERS,
+        } as Response);
+      }
+      return Promise.reject(new Error(`Unhandled URL: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithProviders(<CustomerAnalytics />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Total Directory Customers/i)).toBeDefined();
+    });
+    expect(screen.queryByText(/Sample Directory Count/i)).toBeNull();
+
+    // Filter by Segment = At-Risk
+    const segmentSelect = screen.getByRole('combobox', { name: /^Segment$/i });
+    fireEvent.change(segmentSelect, { target: { value: 'At-Risk' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('992')).toBeDefined();
+      expect(screen.getByText('$87.65')).toBeDefined();
+    });
+
+    const calledUrls = fetchMock.mock.calls.map((c) => c[0].toString());
+    expect(calledUrls.some((u) => u.includes('/api/v1/analytics/customers') && u.includes('segment=At-Risk'))).toBe(true);
+    expect(calledUrls.some((u) => u.includes('/api/v1/customers') && u.includes('segment=At-Risk'))).toBe(true);
+
+    // Search with no matches renders zero summary and empty state
+    const searchInput = screen.getByPlaceholderText(/Search by customer ID, name, email, or segment.../i);
+    fireEvent.change(searchInput, { target: { value: 'NO-MATCH' } });
+
+    await waitFor(() => {
+      expect(screen.getByText('$0.00')).toBeDefined();
+      expect(screen.getByText(/No matching customer records/i)).toBeDefined();
+    });
+  });
+
+  it('11. Overview requests selected date range from backend', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = input.toString();
+      if (url.includes('/api/v1/analytics/overview')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => FIXTURE_OVERVIEW,
+        } as Response);
+      }
+      if (url.includes('/api/v1/customers')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => FIXTURE_CUSTOMERS,
+        } as Response);
+      }
+      return Promise.reject(new Error(`Unhandled URL: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithProviders(
+      <AppLayout>
+        <Overview />
+      </AppLayout>,
+      '/'
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/Portfolio-wide KPIs/i)).toBeDefined();
+    });
+
+    const rangeSelect = screen.getByLabelText(/Select date range/i);
+    fireEvent.change(rangeSelect, { target: { value: '30d' } });
+
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map((c) => c[0].toString());
+      expect(urls.some((u) => u.includes('/api/v1/analytics/overview?range=30d'))).toBe(true);
+    });
   });
 });

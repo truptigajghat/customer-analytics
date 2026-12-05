@@ -51,6 +51,7 @@ const DEFAULT_FILTERS: CustomerFilters = {
   tenureRange: 'All',
   internetService: 'All',
   status: 'All',
+  segment: 'All',
 };
 
 const PIE_COLORS = [CHART_COLORS.primary, CHART_COLORS.cyan, CHART_COLORS.emerald, CHART_COLORS.amber];
@@ -71,7 +72,8 @@ export default function CustomerAnalytics() {
       filters.paymentMethod !== 'All' ||
       filters.tenureRange !== 'All' ||
       filters.internetService !== 'All' ||
-      filters.status !== 'All',
+      filters.status !== 'All' ||
+      (filters.segment !== undefined && filters.segment !== 'All'),
     [filters]
   );
 
@@ -239,6 +241,21 @@ export default function CustomerAnalytics() {
         { label: 'Churned', value: 'Yes' },
       ],
     },
+    {
+      id: 'filter-segment',
+      label: 'Segment',
+      value: filters.segment || 'All',
+      onChange: (v) => updateFilter('segment', v as CustomerFilters['segment']),
+      options: [
+        { label: 'All Segments', value: 'All' },
+        { label: 'High-Value', value: 'High-Value' },
+        { label: 'Loyal', value: 'Loyal' },
+        { label: 'New', value: 'New' },
+        { label: 'Price-Sensitive', value: 'Price-Sensitive' },
+        { label: 'At-Risk', value: 'At-Risk' },
+        { label: 'Lost', value: 'Lost' },
+      ],
+    },
   ];
 
   const columns: DataTableColumn<Customer>[] = [
@@ -333,7 +350,7 @@ export default function CustomerAnalytics() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
           <p className="text-xs text-[var(--text-secondary)]">
-            Sample Directory Count
+            {analytics?.isDemoData ? 'Sample Directory Count' : 'Total Directory Customers'}
           </p>
           <p className="font-mono-num mt-1 text-2xl font-semibold text-[var(--text-primary)]">
             {analytics ? formatNumber(analytics.totalCustomers) : '—'}
@@ -354,10 +371,11 @@ export default function CustomerAnalytics() {
           <p className="font-mono-num mt-1 text-2xl font-semibold text-[var(--text-primary)]">
             {analytics && analytics.filteredCount > 0
               ? formatCurrency(
-                  analytics.byContract.reduce(
-                    (sum, b) => sum + (b.avgMonthlyCharges || 0) * b.count,
-                    0
-                  ) / analytics.filteredCount,
+                  analytics.avgMonthlyCharges ??
+                    analytics.byContract.reduce(
+                      (sum, b) => sum + (b.avgMonthlyCharges || 0) * b.count,
+                      0
+                    ) / analytics.filteredCount,
                   2
                 )
               : '$0.00'}
@@ -397,7 +415,7 @@ export default function CustomerAnalytics() {
       ) : analytics.filteredCount === 0 ? (
         <EmptyState
           title="No matching customer records"
-          description="No sample customers match the active combination of filters. Reset filters to view all distributions."
+          description="No customers match the active combination of filters. Reset filters to view all distributions."
           actionLabel="Reset All Filters"
           onAction={resetFilters}
         />

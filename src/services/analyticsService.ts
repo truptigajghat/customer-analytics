@@ -18,7 +18,7 @@ import type { Customer, CustomerFilters } from '../types/customer';
 import type { BusinessInsightsData } from '../types/prediction';
 import { formatCurrency, formatNumber } from '../utils/formatters';
 import { USE_DEMO_DATA, apiRequest, runDemoDelay } from './api';
-import { filterCustomerList } from './customerService';
+import { buildCustomerFilterQuery, filterCustomerList } from './customerService';
 
 /**
  * Expected FastAPI Endpoint: GET /api/v1/analytics/overview?range={dateRange}
@@ -164,7 +164,11 @@ export async function getCustomerAnalytics(
   filters: Partial<CustomerFilters> = {}
 ): Promise<CustomerAnalyticsData> {
   if (!USE_DEMO_DATA) {
-    return apiRequest<CustomerAnalyticsData>('/api/v1/analytics/customers');
+    const query = buildCustomerFilterQuery(filters);
+    const qs = query.toString();
+    return apiRequest<CustomerAnalyticsData>(
+      qs ? `/api/v1/analytics/customers?${qs}` : '/api/v1/analytics/customers'
+    );
   }
 
   await runDemoDelay('/api/v1/analytics/customers');
@@ -209,6 +213,14 @@ export async function getCustomerAnalytics(
   return {
     totalCustomers: MOCK_CUSTOMERS.length,
     filteredCount: filtered.length,
+    avgMonthlyCharges:
+      filtered.length > 0
+        ? Number(
+            (
+              filtered.reduce((s, c) => s + c.MonthlyCharges, 0) / filtered.length
+            ).toFixed(2)
+          )
+        : 0,
     isDemoData: true,
     byGender: buildBuckets(filtered, ['Female', 'Male'], (c) => c.gender),
     byAgeGroup: buildBuckets(

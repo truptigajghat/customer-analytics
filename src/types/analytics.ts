@@ -73,6 +73,7 @@ export interface ClvPoint {
 export interface CustomerAnalyticsData {
   totalCustomers: number;
   filteredCount: number;
+  avgMonthlyCharges?: number;
   byGender: DistributionBucket[];
   byAgeGroup: DistributionBucket[];
   byContract: DistributionBucket[];

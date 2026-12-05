@@ -153,7 +153,11 @@ export default function BusinessInsights() {
         <div className="space-y-5 xl:col-span-7">
           <ChartCard
             title="Key Churn Drivers"
-            subtitle="Primary structural factors correlated with customer attrition in sample data"
+            subtitle={
+              data.isDemoData
+                ? 'Primary structural factors correlated with customer attrition in sample data'
+                : 'Primary structural factors correlated with customer attrition'
+            }
           >
             <div className="space-y-4">
               {data.keyDrivers.map((drv) => (
@@ -260,11 +264,16 @@ export default function BusinessInsights() {
                   <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                    Business Insights Assistant
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      Business Insights Assistant
+                    </h3>
+                    <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+                      Preview
+                    </span>
+                  </div>
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Frontend preview · Pre-configured sample responses
+                    Static UI preview · Pre-configured retention responses
                   </p>
                 </div>
               </div>
@@ -282,8 +291,8 @@ export default function BusinessInsights() {
 
             <div className="px-4 pt-3">
               <DemoNotice
-                title="Preview Chat Interface"
-                message="Responses are illustrative frontend placeholders. No AI/LLM API is connected yet."
+                title="Preview Feature (No AI/LLM Connected)"
+                message="Chat responses are pre-configured frontend placeholders. Portfolio metrics, drivers, and opportunities on the left use live backend data."
               />
             </div>
 

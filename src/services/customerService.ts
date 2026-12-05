@@ -16,6 +16,21 @@ export interface GetCustomersParams {
   pageSize?: number;
 }
 
+export function buildCustomerFilterQuery(
+  filters: Partial<CustomerFilters> = {},
+  query: URLSearchParams = new URLSearchParams()
+): URLSearchParams {
+  if (filters.search && filters.search.trim()) query.set('search', filters.search.trim());
+  if (filters.gender && filters.gender !== 'All') query.set('gender', filters.gender);
+  if (filters.contract && filters.contract !== 'All') query.set('contract', filters.contract);
+  if (filters.paymentMethod && filters.paymentMethod !== 'All') query.set('payment_method', filters.paymentMethod);
+  if (filters.internetService && filters.internetService !== 'All') query.set('internet_service', filters.internetService);
+  if (filters.status && filters.status !== 'All') query.set('status', filters.status);
+  if (filters.tenureRange && filters.tenureRange !== 'All') query.set('tenure_range', filters.tenureRange);
+  if (filters.segment && filters.segment !== 'All') query.set('segment', filters.segment);
+  return query;
+}
+
 export function filterCustomerList(
   customers: Customer[],
   filters: Partial<CustomerFilters> = {}
@@ -62,6 +77,13 @@ export function filterCustomerList(
       if (filters.tenureRange === '25-48' && (c.tenure < 25 || c.tenure > 48)) return false;
       if (filters.tenureRange === '49+' && c.tenure < 49) return false;
     }
+    if (
+      filters.segment &&
+      filters.segment !== 'All' &&
+      c.segment.toLowerCase() !== filters.segment.toLowerCase()
+    ) {
+      return false;
+    }
 
     return true;
   });
@@ -79,13 +101,7 @@ export async function getCustomers(
     if (params.pageSize) query.set('page_size', String(params.pageSize));
     if (params.sortBy) query.set('sort_by', params.sortBy);
     if (params.sortDir) query.set('sort_dir', params.sortDir);
-    if (params.filters?.search) query.set('search', params.filters.search);
-    if (params.filters?.gender && params.filters.gender !== 'All') query.set('gender', params.filters.gender);
-    if (params.filters?.contract && params.filters.contract !== 'All') query.set('contract', params.filters.contract);
-    if (params.filters?.paymentMethod && params.filters.paymentMethod !== 'All') query.set('payment_method', params.filters.paymentMethod);
-    if (params.filters?.internetService && params.filters.internetService !== 'All') query.set('internet_service', params.filters.internetService);
-    if (params.filters?.status && params.filters.status !== 'All') query.set('status', params.filters.status);
-    if (params.filters?.tenureRange && params.filters.tenureRange !== 'All') query.set('tenure_range', params.filters.tenureRange);
+    buildCustomerFilterQuery(params.filters, query);
     return apiRequest<PaginatedCustomersResponse>(`/api/v1/customers?${query.toString()}`);
   }
 

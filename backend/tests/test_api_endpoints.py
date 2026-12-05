@@ -162,15 +162,77 @@ class TestApiEndpoints(unittest.TestCase):
         self.assertEqual(len(data["monthlyTrends"]), 12)
         self.assertFalse(data["isDemoData"])
 
+    def test_analytics_overview_date_ranges(self):
+        """Verify 30d/90d/6m/12m and invalid fallback slice modeled trends while preserving KPIs."""
+        expected_counts = {
+            "30d": ("30d", 2, "Oct 2026"),
+            "90d": ("90d", 3, "Sep 2026"),
+            "6m": ("6m", 6, "Jun 2026"),
+            "12m": ("12m", 12, "Dec 2026"),
+            "invalid": ("12m", 12, "Dec 2026"),
+        }
+        baseline_kpis = None
+        for req_range, (norm_range, count, first_month) in expected_counts.items():
+            status, data = api_call(f"/api/v1/analytics/overview?range={req_range}")
+            self.assertEqual(status, 200)
+            self.assertEqual(data["dateRange"], norm_range)
+            self.assertEqual(len(data["monthlyTrends"]), count)
+            self.assertEqual(data["monthlyTrends"][0]["month"], first_month)
+            self.assertEqual(data["monthlyTrends"][-1]["month"], "Nov 2026")
+            if baseline_kpis is None:
+                baseline_kpis = data["kpis"]
+            else:
+                self.assertEqual(data["kpis"], baseline_kpis)
+
     def test_customer_analytics_endpoint(self):
         """Verify GET /api/v1/analytics/customers returns distributions for all attributes."""
         status, data = api_call("/api/v1/analytics/customers")
         self.assertEqual(status, 200)
         self.assertEqual(data["totalCustomers"], 7043)
+        self.assertEqual(data["filteredCount"], 7043)
+        self.assertGreater(data["avgMonthlyCharges"], 60.0)
         self.assertIn("byGender", data)
         self.assertIn("byContract", data)
         self.assertIn("byPaymentMethod", data)
         self.assertIn("clvByTenure", data)
+
+    def test_customer_analytics_filtered_consistency(self):
+        """Verify all 8 filters produce identical filteredCount in analytics and directory."""
+        filter_queries = [
+            "search=7590-VHVEG",
+            "gender=Female",
+            "contract=Two%20year",
+            "payment_method=Electronic%20check",
+            "internet_service=Fiber%20optic",
+            "status=No",
+            "tenure_range=49%2B",
+            "segment=At-Risk",
+            "contract=Month-to-month&status=Yes&segment=Lost",
+        ]
+        for qs in filter_queries:
+            a_status, a_data = api_call(f"/api/v1/analytics/customers?{qs}")
+            c_status, c_data = api_call(f"/api/v1/customers?page_size=1&{qs}")
+            self.assertEqual(a_status, 200)
+            self.assertEqual(c_status, 200)
+            self.assertEqual(a_data["totalCustomers"], 7043)
+            self.assertEqual(a_data["filteredCount"], c_data["total"], f"Mismatch on filter: {qs}")
+            self.assertEqual(
+                sum(b["count"] for b in a_data["byContract"]),
+                a_data["filteredCount"],
+            )
+
+    def test_customer_analytics_empty_search(self):
+        """Verify empty-search results return 0 filteredCount, 0.0 avgMonthlyCharges, and empty buckets."""
+        a_status, a_data = api_call("/api/v1/analytics/customers?search=ZZZZZ-NO-MATCH")
+        c_status, c_data = api_call("/api/v1/customers?search=ZZZZZ-NO-MATCH")
+        self.assertEqual(a_status, 200)
+        self.assertEqual(c_status, 200)
+        self.assertEqual(a_data["totalCustomers"], 7043)
+        self.assertEqual(a_data["filteredCount"], 0)
+        self.assertEqual(c_data["total"], 0)
+        self.assertEqual(a_data["avgMonthlyCharges"], 0.0)
+        self.assertTrue(all(b["count"] == 0 for b in a_data["byGender"]))
+        self.assertTrue(all(b["count"] == 0 for b in a_data["byContract"]))
 
     def test_customer_segments_endpoint(self):
         """Verify GET /api/v1/analytics/segments returns 6 customer segments."""

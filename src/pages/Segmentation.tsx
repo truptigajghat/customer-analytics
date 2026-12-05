@@ -217,7 +217,7 @@ export default function Segmentation() {
       {/* Selected Segment Playbook & Sample Members */}
       {selectedSegment && (
         <ChartCard
-          title={`${selectedSegment.name} Segment Playbook & Sample Accounts`}
+          title={`${selectedSegment.name} Segment Playbook & ${data.isDemoData ? 'Sample' : 'Representative'} Accounts`}
           subtitle={selectedSegment.recommendedPlaybook}
         >
           <div className="divide-y divide-[var(--border-subtle)]">

@@ -6,8 +6,16 @@ directly from the cleaned customer dataset.
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from backend.app.services.customer_service import customer_service
+
+
+RANGE_SLICE_COUNTS: Dict[str, int] = {
+    "30d": 2,
+    "90d": 3,
+    "6m": 6,
+    "12m": 12,
+}
 
 
 class AnalyticsService:
@@ -137,23 +145,53 @@ class AnalyticsService:
                 "riskTier": c["riskTier"],
             })
 
+        # Slice modeled monthly checkpoints by requested display window while keeping portfolio KPIs intact
+        normalized_range = date_range if date_range in RANGE_SLICE_COUNTS else "12m"
+        slice_count = RANGE_SLICE_COUNTS[normalized_range]
+        sliced_trends = monthly_trends[-slice_count:]
+
         return {
-            "dateRange": date_range,
+            "dateRange": normalized_range,
             "kpis": kpis,
-            "monthlyTrends": monthly_trends,
+            "monthlyTrends": sliced_trends,
             "retentionCohorts": cohorts,
             "recentActivity": activity_sample,
             "isDemoData": False,
         }
 
-    def get_customer_analytics(self) -> Dict[str, Any]:
-        customers = customer_service.customers
-        total = len(customers)
+    def get_customer_analytics(
+        self,
+        search: Optional[str] = None,
+        gender: Optional[str] = None,
+        contract: Optional[str] = None,
+        payment_method: Optional[str] = None,
+        internet_service: Optional[str] = None,
+        status: Optional[str] = None,
+        tenure_range: Optional[str] = None,
+        segment: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        total = len(customer_service.customers)
+        filtered = customer_service.filter_customers(
+            search=search,
+            gender=gender,
+            contract=contract,
+            payment_method=payment_method,
+            internet_service=internet_service,
+            status=status,
+            tenure_range=tenure_range,
+            segment=segment,
+        )
+        filtered_count = len(filtered)
+        avg_monthly = (
+            round(sum(c["MonthlyCharges"] for c in filtered) / filtered_count, 2)
+            if filtered_count > 0
+            else 0.0
+        )
 
         def make_buckets(key_func, group_names):
             buckets = []
             for name in group_names:
-                matched = [c for c in customers if key_func(c) == name]
+                matched = [c for c in filtered if key_func(c) == name]
                 cnt = len(matched)
                 churned = len([c for c in matched if c["Churn"] == "Yes"])
                 cr = round((churned / cnt) * 100, 1) if cnt > 0 else 0.0
@@ -196,7 +234,7 @@ class AnalyticsService:
         # CLV by tenure points
         clv_points = []
         for b in tenure_bins:
-            matched = [c for c in customers if tenure_group(c) == b]
+            matched = [c for c in filtered if tenure_group(c) == b]
             cnt = len(matched)
             avg_clv = round(sum(c["TotalCharges"] for c in matched) / cnt, 2) if cnt > 0 else 0.0
             avg_m = round(sum(c["MonthlyCharges"] for c in matched) / cnt, 2) if cnt > 0 else 0.0
@@ -209,7 +247,8 @@ class AnalyticsService:
 
         return {
             "totalCustomers": total,
-            "filteredCount": total,
+            "filteredCount": filtered_count,
+            "avgMonthlyCharges": avg_monthly,
             "byGender": by_gender,
             "byAgeGroup": by_age,
             "byContract": by_contract,

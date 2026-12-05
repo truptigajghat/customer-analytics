@@ -76,7 +76,9 @@ export default function ChurnPrediction() {
             Select or Look Up Customer
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Enter a Customer ID or select from the sample subscriber directory
+            {USE_DEMO_DATA
+              ? 'Enter a Customer ID or select from the sample subscriber directory'
+              : 'Enter a Customer ID or select from the live subscriber directory'}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-4 flex flex-wrap gap-2.5">
@@ -94,13 +96,13 @@ export default function ChurnPrediction() {
               type="submit"
               className="h-9 rounded-lg bg-[var(--accent-primary)] px-4 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0"
             >
-              Load Prediction Preview
+              {USE_DEMO_DATA ? 'Load Prediction Preview' : 'Run Churn Prediction'}
             </button>
           </form>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-medium text-[var(--text-muted)]">
-              Sample presets:
+              {USE_DEMO_DATA ? 'Sample presets:' : 'Quick lookup IDs:'}
             </span>
             {QUICK_SAMPLES.map((sample) => (
               <button
@@ -166,7 +168,7 @@ export default function ChurnPrediction() {
           title="Customer lookup error"
           message={
             error ||
-            `Could not find customer "${activeCustomerId}" in the sample directory.`
+            `Could not find customer "${activeCustomerId}" in the customer directory.`
           }
           onRetry={refetch}
         />

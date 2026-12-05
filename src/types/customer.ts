@@ -54,6 +54,7 @@ export interface CustomerFilters {
   tenureRange: 'All' | '0-12' | '13-24' | '25-48' | '49+';
   internetService: InternetServiceType | 'All';
   status: ChurnStatus | 'All';
+  segment?: CustomerSegmentName | 'All';
 }
 
 export type CustomerSortField =

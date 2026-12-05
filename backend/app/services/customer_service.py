@@ -165,12 +165,8 @@ class CustomerService:
                 return r
         return None
 
-    def get_customers(
+    def filter_customers(
         self,
-        page: int = 1,
-        page_size: int = 10,
-        sort_by: str = "tenure",
-        sort_dir: str = "desc",
         search: Optional[str] = None,
         gender: Optional[str] = None,
         contract: Optional[str] = None,
@@ -179,7 +175,8 @@ class CustomerService:
         status: Optional[str] = None,
         tenure_range: Optional[str] = None,
         segment: Optional[str] = None,
-    ) -> Dict[str, Any]:
+    ) -> List[Dict[str, Any]]:
+        """Filter in-memory customer records consistently across directory and analytics."""
         filtered = self.customers
 
         # Search
@@ -194,7 +191,7 @@ class CustomerService:
                 or s in c["segment"].lower()
             ]
 
-        # Filters
+        # Categorical & range filters
         if gender and gender != "All":
             filtered = [c for c in filtered if c["gender"] == gender]
         if contract and contract != "All":
@@ -216,6 +213,34 @@ class CustomerService:
                 filtered = [c for c in filtered if c["tenure"] >= 49]
         if segment and segment != "All":
             filtered = [c for c in filtered if c["segment"].lower() == segment.lower()]
+
+        return filtered
+
+    def get_customers(
+        self,
+        page: int = 1,
+        page_size: int = 10,
+        sort_by: str = "tenure",
+        sort_dir: str = "desc",
+        search: Optional[str] = None,
+        gender: Optional[str] = None,
+        contract: Optional[str] = None,
+        payment_method: Optional[str] = None,
+        internet_service: Optional[str] = None,
+        status: Optional[str] = None,
+        tenure_range: Optional[str] = None,
+        segment: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        filtered = self.filter_customers(
+            search=search,
+            gender=gender,
+            contract=contract,
+            payment_method=payment_method,
+            internet_service=internet_service,
+            status=status,
+            tenure_range=tenure_range,
+            segment=segment,
+        )
 
         # Sorting
         risk_order = {"High": 3, "Medium": 2, "Low": 1}

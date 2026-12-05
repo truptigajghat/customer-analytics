@@ -156,7 +156,7 @@ export function PredictionResultCard({ result }: PredictionResultCardProps) {
               Suggested Retention Actions
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
-              Select playbooks to queue in your retention workflow preview
+              Select playbooks to queue in your local session workflow (UI preview — not persisted)
             </p>
           </div>
         </div>

@@ -33,34 +33,33 @@ async def health(request: Request) -> JSONResponse:
     })
 
 
+def _extract_customer_filters(params) -> dict:
+    """Extract customer filter query parameters consistently for directory and analytics routes."""
+    return {
+        "search": params.get("search"),
+        "gender": params.get("gender"),
+        "contract": params.get("contract"),
+        "payment_method": params.get("payment_method"),
+        "internet_service": params.get("internet_service"),
+        "status": params.get("status"),
+        "tenure_range": params.get("tenure_range"),
+        "segment": params.get("segment"),
+    }
+
+
 async def get_customers(request: Request) -> JSONResponse:
     params = request.query_params
     page = int(params.get("page", 1))
     page_size = int(params.get("page_size", 10))
     sort_by = params.get("sort_by", "tenure")
     sort_dir = params.get("sort_dir", "desc")
-    search = params.get("search")
-    gender = params.get("gender")
-    contract = params.get("contract")
-    payment_method = params.get("payment_method")
-    internet_service = params.get("internet_service")
-    status = params.get("status")
-    tenure_range = params.get("tenure_range")
-    segment = params.get("segment")
 
     result = customer_service.get_customers(
         page=page,
         page_size=page_size,
         sort_by=sort_by,
         sort_dir=sort_dir,
-        search=search,
-        gender=gender,
-        contract=contract,
-        payment_method=payment_method,
-        internet_service=internet_service,
-        status=status,
-        tenure_range=tenure_range,
-        segment=segment,
+        **_extract_customer_filters(params),
     )
     return JSONResponse(result)
 
@@ -118,7 +117,9 @@ async def get_analytics_overview(request: Request) -> JSONResponse:
 
 
 async def get_customer_analytics(request: Request) -> JSONResponse:
-    analytics = analytics_service.get_customer_analytics()
+    analytics = analytics_service.get_customer_analytics(
+        **_extract_customer_filters(request.query_params)
+    )
     return JSONResponse(analytics)
 
 

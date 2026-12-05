@@ -32,9 +32,16 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { USE_DEMO_DATA } from '../services/api';
 import { getDashboardOverview } from '../services/analyticsService';
 import { getCustomerById, getCustomers } from '../services/customerService';
-import type { CustomerActivityItem } from '../types/analytics';
+import type { CustomerActivityItem, DateRangeOption } from '../types/analytics';
 import type { Customer } from '../types/customer';
 import { formatCurrency } from '../utils/formatters';
+
+const RANGE_WINDOW_LABELS: Record<DateRangeOption, string> = {
+  '30d': '30D view (latest 2 modeled checkpoints)',
+  '90d': '90D view (last 3 modeled months)',
+  '6m': '6M view (last 6 modeled months)',
+  '12m': '12M view (12-month modeled series)',
+};
 
 export default function Overview() {
   const { dateRange, dashboardPrefs } = useAppContext();
@@ -154,7 +161,9 @@ export default function Overview() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs text-[var(--text-secondary)]">
-            Telecom subscriber retention overview · Sample preview dataset ({dateRange.toUpperCase()} window)
+            {data.isDemoData
+              ? `Telecom subscriber retention overview · Sample preview dataset (${dateRange.toUpperCase()} window)`
+              : `Telecom subscriber retention overview · Portfolio-wide KPIs · Trend window: ${RANGE_WINDOW_LABELS[dateRange]}`}
           </p>
         </div>
         <Link
@@ -177,7 +186,7 @@ export default function Overview() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard
           title="Customer Growth Trajectory"
-          subtitle="Total subscriber base and net new acquisitions by month"
+          subtitle={`Modeled monthly subscriber trajectory · ${RANGE_WINDOW_LABELS[dateRange]}`}
         >
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -223,7 +232,7 @@ export default function Overview() {
 
         <ChartCard
           title="Monthly Churn Rate Trend"
-          subtitle="Percentage of active subscribers churning per billing cycle"
+          subtitle={`Modeled monthly churn rate trajectory · ${RANGE_WINDOW_LABELS[dateRange]}`}
         >
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -263,7 +272,7 @@ export default function Overview() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard
           title="Active vs. Churned Volume"
-          subtitle="Monthly retained subscriber count alongside churned exits"
+          subtitle={`Modeled monthly acquisitions vs. exits · ${RANGE_WINDOW_LABELS[dateRange]}`}
         >
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
