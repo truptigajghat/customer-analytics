@@ -76,7 +76,7 @@ export async function apiRequest<T>(
   const base = API_BASE_URL.replace(/\/$/, '');
   const url = base ? `${base}${normalizedEndpoint}` : normalizedEndpoint;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  const timeoutId = setTimeout(() => controller.abort(), 60000);
 
   try {
     const response = await fetch(url, {

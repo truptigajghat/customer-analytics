@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { MOCK_CUSTOMERS } from '../../data/mockCustomers';
 import { useAppContext } from '../../hooks/useAppContext';
+import { USE_DEMO_DATA } from '../../services/api';
 import { getCustomers } from '../../services/customerService';
 import type { DateRangeOption } from '../../types/analytics';
 import type { Customer } from '../../types/customer';
@@ -89,6 +90,7 @@ export function Navbar({ onOpenMobileMenu }: NavbarProps) {
 
   const searchMatches = useMemo(() => {
     if (liveMatches.length > 0) return liveMatches;
+    if (!USE_DEMO_DATA) return [];
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
     return MOCK_CUSTOMERS.filter(

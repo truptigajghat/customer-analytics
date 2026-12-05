@@ -148,7 +148,9 @@ routes = [
 # Environment & Security Configuration
 DEBUG = os.getenv("DEBUG", "false").lower() in ("true", "1", "yes")
 cors_origins_env = os.getenv("CORS_ORIGINS", "*")
-ALLOWED_ORIGINS = [o.strip() for o in cors_origins_env.split(",") if o.strip()]
+ALLOWED_ORIGINS = [
+    o.strip().rstrip("/") for o in cors_origins_env.split(",") if o.strip().rstrip("/")
+]
 
 # Middleware Configuration (CORS for React frontend)
 middleware = [
@@ -165,4 +167,5 @@ app = Starlette(debug=DEBUG, routes=routes, middleware=middleware)
 
 
 if __name__ == "__main__":
-    uvicorn.run("backend.app.main:app", host="0.0.0.0", port=8000, reload=False)
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run("backend.app.main:app", host="0.0.0.0", port=port, reload=False)
