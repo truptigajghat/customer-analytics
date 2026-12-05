@@ -8,9 +8,13 @@
  * frontend UI can be previewed without a live backend server.
  */
 
+const envApiUrl =
+  typeof import.meta !== 'undefined'
+    ? import.meta.env?.VITE_API_BASE_URL
+    : undefined;
+
 export const API_BASE_URL: string =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
-  'http://localhost:8000';
+  envApiUrl !== undefined ? envApiUrl : 'http://localhost:8000';
 
 export const USE_DEMO_DATA = false;
 
@@ -53,7 +57,7 @@ export async function runDemoDelay(endpoint: string): Promise<void> {
   if (simulationConfig.simulateErrorOnce) {
     simulationConfig.simulateErrorOnce = false;
     throw new ApiError(
-      `Simulated API connection error while requesting ${endpoint}. Verify FastAPI backend at ${API_BASE_URL}.`,
+      `Simulated API connection error while requesting ${endpoint}. Verify FastAPI backend at ${API_BASE_URL || '(relative proxy)'}.`,
       503,
       endpoint
     );
@@ -68,7 +72,9 @@ export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const url = `${API_BASE_URL.replace(/\/$/, '')}${endpoint}`;
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const base = API_BASE_URL.replace(/\/$/, '');
+  const url = base ? `${base}${normalizedEndpoint}` : normalizedEndpoint;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 15000);
 

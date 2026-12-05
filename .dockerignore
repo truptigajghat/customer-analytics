@@ -3,8 +3,8 @@ dist
 .git
 .github
 .venv
-backend/.venv
-backend/__pycache__
+backend/
+bun.lock
 __pycache__
 *.pyc
 *.pyo

@@ -16,7 +16,10 @@ RUN npm ci
 # Copy frontend source files
 COPY . .
 
-# Build production bundle
+# Build production bundle with configurable API base URL (defaults to empty string for Nginx reverse proxy)
+ARG VITE_API_BASE_URL=""
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+
 RUN npm run build
 
 # Stage 2: Serve via Lightweight Nginx Container
