@@ -147,18 +147,32 @@ routes = [
 
 # Environment & Security Configuration
 DEBUG = os.getenv("DEBUG", "false").lower() in ("true", "1", "yes")
-cors_origins_env = os.getenv("CORS_ORIGINS", "*")
-ALLOWED_ORIGINS = [
-    o.strip().rstrip("/") for o in cors_origins_env.split(",") if o.strip().rstrip("/")
+DEFAULT_CORS_ORIGINS = [
+    "https://churnq.vercel.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
 ]
 
-# Middleware Configuration (CORS for React frontend)
+cors_origins_env = os.getenv("CORS_ORIGINS", "")
+env_origins = [
+    o.strip().rstrip("/")
+    for o in cors_origins_env.split(",")
+    if o.strip().rstrip("/") and o.strip() != "*"
+]
+ALLOWED_ORIGINS = list(
+    dict.fromkeys([
+        "https://churnq.vercel.app",
+        *(env_origins if env_origins else DEFAULT_CORS_ORIGINS),
+    ])
+)
+
+# Middleware Configuration (registered before API routes; no wildcard origin with credentials)
 middleware = [
     Middleware(
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
         allow_credentials=True,
     )
 ]
