@@ -100,17 +100,21 @@ class AnalyticsService:
             },
         ]
 
-        # Monthly Trends (12 months)
-        months = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]
+        # Monthly Trends (12 modeled chronological checkpoints: Dec 2025 -> Nov 2026)
+        months = [
+            ("Dec", 2025), ("Jan", 2026), ("Feb", 2026), ("Mar", 2026),
+            ("Apr", 2026), ("May", 2026), ("Jun", 2026), ("Jul", 2026),
+            ("Aug", 2026), ("Sep", 2026), ("Oct", 2026), ("Nov", 2026),
+        ]
         monthly_trends = []
         base_tot = 6400
-        for i, m in enumerate(months):
+        for i, (m, yr) in enumerate(months):
             tot = base_tot + (i * 55)
             churn_m = int(140 - (i * 2.5) + (i % 3 * 5))
             act = tot - churn_m
             cr = round((churn_m / tot) * 100, 2)
             monthly_trends.append({
-                "month": f"{m} 2026",
+                "month": f"{m} {yr}",
                 "totalCustomers": tot,
                 "activeCustomers": act,
                 "churnedCustomers": churn_m,
@@ -313,31 +317,21 @@ class AnalyticsService:
     def get_business_insights(self) -> Dict[str, Any]:
         customers = customer_service.customers
         at_risk_customers = [c for c in customers if c["riskTier"] == "High" and c["Churn"] == "No"]
+        elevated_risk_customers = [
+            c for c in customers if c["riskTier"] in ("High", "Medium") and c["Churn"] == "No"
+        ]
         total_mrr_at_risk = sum(c["MonthlyCharges"] for c in at_risk_customers)
         high_risk_count = len(at_risk_customers)
 
-        # Revenue at risk by contract
-        m2m_risk = [c for c in at_risk_customers if c["Contract"] == "Month-to-month"]
-        y1_risk = [c for c in at_risk_customers if c["Contract"] == "One year"]
-        y2_risk = [c for c in at_risk_customers if c["Contract"] == "Two year"]
-
-        rev_by_contract = [
-            {
-                "contract": "Month-to-month",
-                "mrrAtRisk": round(sum(c["MonthlyCharges"] for c in m2m_risk), 2),
-                "customersAtRisk": len(m2m_risk),
-            },
-            {
-                "contract": "One year",
-                "mrrAtRisk": round(sum(c["MonthlyCharges"] for c in y1_risk), 2),
-                "customersAtRisk": len(y1_risk),
-            },
-            {
-                "contract": "Two year",
-                "mrrAtRisk": round(sum(c["MonthlyCharges"] for c in y2_risk), 2),
-                "customersAtRisk": len(y2_risk),
-            },
-        ]
+        # Revenue at risk by contract (High + Medium active risk exposure so longer terms reflect early-tenure exposure)
+        rev_by_contract = []
+        for contract_name in ("Month-to-month", "One year", "Two year"):
+            matched = [c for c in elevated_risk_customers if c["Contract"] == contract_name]
+            rev_by_contract.append({
+                "contract": contract_name,
+                "mrrAtRisk": round(sum(c["MonthlyCharges"] for c in matched), 2),
+                "customersAtRisk": len(matched),
+            })
 
         drivers = [
             {

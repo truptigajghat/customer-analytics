@@ -38,11 +38,16 @@ export function PredictionResultCard({ result }: PredictionResultCardProps) {
         {/* Probability & Risk Indicator */}
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              Churn Probability
-            </h3>
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                ML Churn Probability
+              </h3>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                Random Forest score (High &ge; 65% · Med &ge; 35%)
+              </p>
+            </div>
             <StatusBadge
-              label={`${result.riskCategory} Risk`}
+              label={`ML ${result.riskCategory} Risk`}
               variant={riskToVariant(result.riskCategory)}
             />
           </div>
@@ -70,15 +75,15 @@ export function PredictionResultCard({ result }: PredictionResultCardProps) {
             </div>
           </div>
 
-          <div className="mt-5 space-y-1.5 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-secondary)]">
-            <div className="flex justify-between">
-              <span>Model Reference</span>
-              <span className="font-medium text-[var(--text-primary)] truncate max-w-[180px]" title={result.modelReference}>
+          <div className="mt-5 space-y-2 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-secondary)]">
+            <div className="flex items-start justify-between gap-3">
+              <span className="shrink-0">Model Reference</span>
+              <span className="text-right font-medium text-[var(--text-primary)] break-words">
                 {result.modelReference}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span>Customer ID</span>
+            <div className="flex items-center justify-between gap-3">
+              <span className="shrink-0">Customer ID</span>
               <span className="font-mono-num font-medium text-[var(--text-primary)]">
                 {result.customerID}
               </span>

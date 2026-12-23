@@ -189,7 +189,7 @@ export default function BusinessInsights() {
 
           <ChartCard
             title="Revenue at Risk by Contract Type"
-            subtitle="Monthly recurring revenue exposure across contract terms"
+            subtitle="Active High & Medium profile-risk MRR exposure across contract terms"
           >
             <div className="h-60 w-full">
               <ResponsiveContainer width="100%" height="100%">

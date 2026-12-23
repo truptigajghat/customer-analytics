@@ -13,9 +13,9 @@ import { predictCustomerChurn } from '../services/predictionService';
 import { USE_DEMO_DATA } from '../services/api';
 
 const QUICK_SAMPLES = [
-  { id: '7590-VHVEG', label: '7590-VHVEG · High Risk (Month-to-Month)' },
-  { id: '3668-QPYBK', label: '3668-QPYBK · Moderate Risk (Fiber Optic)' },
-  { id: '5575-GNVDE', label: '5575-GNVDE · Low Risk (Two-Year Contract)' },
+  { id: '7590-VHVEG', label: '7590-VHVEG · High Risk (Month-to-Month · DSL)' },
+  { id: '3668-QPYBK', label: '3668-QPYBK · High Risk (Month-to-Month · DSL)' },
+  { id: '5575-GNVDE', label: '5575-GNVDE · Low Risk (One-Year Contract)' },
 ];
 
 export default function ChurnPrediction() {
@@ -87,7 +87,7 @@ export default function ChurnPrediction() {
                 type="text"
                 value={idInput}
                 onChange={(e) => setIdInput(e.target.value)}
-                placeholder="Enter Customer ID (e.g. CUST-7590)"
+                placeholder="Enter Customer ID (e.g. 7590-VHVEG)"
                 aria-label="Customer ID"
                 className="font-mono-num h-9 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
               />

@@ -161,9 +161,11 @@ describe('UI Primitives, States & Interactive Components', () => {
     render(<PredictionResultCard result={mockPrediction} />);
 
     expect(screen.getByText(/75.9%/i)).toBeDefined();
-    expect(screen.getByText(/High Risk/i)).toBeDefined();
+    expect(screen.getByText(/ML High Risk/i)).toBeDefined();
     expect(screen.getByText(/Contract Structure/i)).toBeDefined();
     expect(screen.getByText(/1-Year Loyalty Contract Upgrade/i)).toBeDefined();
+    const modelRefEl = screen.getByText(/Random Forest Classifier \(v1.0 - Scikit-Learn\)/i);
+    expect(modelRefEl.className).not.toContain('truncate');
 
     // Verify Action queueing
     const queueBtn = screen.getByRole('button', { name: /Queue Action/i });

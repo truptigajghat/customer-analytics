@@ -69,7 +69,7 @@ export function CustomerDetailModal({
               variant={customer.Churn === 'Yes' ? 'danger' : 'success'}
             />
             <StatusBadge
-              label={`${customer.riskTier} Risk Tier`}
+              label={`Profile ${customer.riskTier} Risk`}
               variant={riskToVariant(customer.riskTier)}
             />
           </div>

@@ -151,9 +151,9 @@ export function Navbar({ onOpenMobileMenu }: NavbarProps) {
       </div>
 
       {/* Right: Search, Date Range, Notifications, Profile */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex shrink-0 items-center gap-2 lg:gap-2.5">
         {/* Global Customer Search */}
-        <div ref={searchRef} className="relative hidden md:block">
+        <div ref={searchRef} className="relative hidden lg:block">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
             aria-hidden="true"
@@ -168,7 +168,7 @@ export function Navbar({ onOpenMobileMenu }: NavbarProps) {
             }}
             placeholder="Jump to customer ID or name..."
             aria-label="Quick search customers"
-            className="h-9 w-56 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] pr-3 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:w-64 focus:border-[var(--accent-primary)] focus:outline-none transition-all duration-150"
+            className="h-9 w-52 xl:w-56 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] pr-3 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:w-64 focus:border-[var(--accent-primary)] focus:outline-none transition-all duration-150"
           />
 
           {searchFocused && searchQuery.trim().length > 0 && (
@@ -209,16 +209,16 @@ export function Navbar({ onOpenMobileMenu }: NavbarProps) {
         </div>
 
         {/* Date Range Selector */}
-        <div className="relative hidden sm:flex items-center">
+        <div className="relative hidden sm:flex shrink-0 items-center">
           <Calendar
-            className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
+            className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
             aria-hidden="true"
           />
           <select
             aria-label="Select date range"
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value as DateRangeOption)}
-            className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] pr-3 pl-8 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+            className="h-9 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-0 pr-3 pl-8 text-xs leading-9 font-medium text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
           >
             {DATE_RANGE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>

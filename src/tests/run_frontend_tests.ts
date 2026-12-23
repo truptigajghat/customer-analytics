@@ -49,6 +49,12 @@ assert(formatPercent(75.3) === '75.3%', 'formatPercent with explicit value', for
 assert(formatProbability(0.7588) === '75.9%', 'formatProbability from fraction', formatProbability(0.7588));
 assert(csvEscape('Hello, World') === '"Hello, World"', 'csvEscape with comma');
 assert(csvEscape('CleanString') === 'CleanString', 'csvEscape without comma');
+assert(csvEscape('=SUM(A1:A2)') === "'=SUM(A1:A2)", 'csvEscape neutralizes leading equals formula');
+assert(csvEscape('+1+2,3') === '"\'+1+2,3"', 'csvEscape neutralizes plus formula and preserves comma quoting');
+assert(csvEscape('-cmd|calc') === "'-cmd|calc", 'csvEscape neutralizes leading minus formula');
+assert(csvEscape('@SUM(1,2)') === '"\'@SUM(1,2)"', 'csvEscape neutralizes leading @ formula');
+assert(csvEscape('  =HYPERLINK("x")') === '"\'  =HYPERLINK(""x"")"', 'csvEscape neutralizes leading whitespace + formula and quotes double quotes');
+assert(csvEscape(29.85) === '29.85', 'csvEscape preserves valid numeric values');
 
 // 2. Status Badge Variant Mapping
 console.log('\n--- 2. Testing StatusBadge Variant Mapping ---');

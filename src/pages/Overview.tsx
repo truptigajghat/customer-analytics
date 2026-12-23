@@ -113,7 +113,7 @@ export default function Overview() {
     },
     {
       key: 'riskTier',
-      header: 'Risk Tier',
+      header: 'Profile Risk',
       render: (row) => (
         <StatusBadge
           label={`${row.riskTier} Risk`}
@@ -247,7 +247,10 @@ export default function Overview() {
                   axisLine={false}
                   tickLine={false}
                   unit="%"
-                  domain={[3, 8]}
+                  domain={[
+                    (dataMin: number) => Math.max(0, Number((dataMin - 0.3).toFixed(1))),
+                    (dataMax: number) => Number((dataMax + 0.3).toFixed(1)),
+                  ]}
                 />
                 <Tooltip
                   contentStyle={RECHARTS_TOOLTIP_STYLE}
@@ -320,7 +323,7 @@ export default function Overview() {
               <tbody className="divide-y divide-[var(--border-subtle)] font-mono-num">
                 {data.retentionCohorts.map((row) => (
                   <tr key={row.cohort} className="hover:bg-[var(--bg-elevated)]/40">
-                    <td className="py-3 pr-3 font-sans font-semibold text-[var(--text-primary)]">
+                    <td className="py-3 pr-3 font-sans font-semibold text-[var(--text-primary)] whitespace-nowrap">
                       {row.cohort}
                     </td>
                     <td className="py-3 px-3 text-right text-[var(--text-secondary)]">
@@ -361,9 +364,14 @@ export default function Overview() {
               </p>
             </div>
             <div>
-              <p className="text-[var(--text-muted)]">12-Month Cohort Benchmark</p>
+              <p className="text-[var(--text-muted)]">Avg. 12-Month Cohort Retention</p>
               <p className="font-mono-num mt-0.5 text-lg font-semibold text-[var(--text-primary)]">
-                75.8%
+                {data.retentionCohorts.length > 0
+                  ? `${(
+                      data.retentionCohorts.reduce((sum, row) => sum + row.month12, 0) /
+                      data.retentionCohorts.length
+                    ).toFixed(1)}%`
+                  : '—'}
               </p>
             </div>
           </div>

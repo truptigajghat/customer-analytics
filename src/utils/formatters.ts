@@ -20,10 +20,19 @@ export function formatProbability(prob: number): string {
 
 export function csvEscape(value: string | number): string {
   const str = String(value);
-  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const sanitized =
+    typeof value === 'string' && /^[=+\-@\t\r]/.test(str.trimStart())
+      ? `'${str}`
+      : str;
+  if (
+    sanitized.includes(',') ||
+    sanitized.includes('"') ||
+    sanitized.includes('\n') ||
+    sanitized.includes('\r')
+  ) {
+    return `"${sanitized.replace(/"/g, '""')}"`;
   }
-  return str;
+  return sanitized;
 }
 
 export function formatDate(isoString: string): string {

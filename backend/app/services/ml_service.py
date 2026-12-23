@@ -176,13 +176,14 @@ class MLService:
             ).to_dict())
 
         now_iso = datetime.now(timezone.utc).isoformat()
+        canonical_id = str(customer_record["customerID"])
 
-        # Update customer's predicted riskTier in customer record
+        # Preserve directory heuristic riskTier on customer profile so UI clearly distinguishes
+        # profile rule tier from ML predicted riskCategory.
         customer_record_copy = dict(customer_record)
-        customer_record_copy["riskTier"] = risk_category
 
         result = ChurnPredictionResult(
-            customerID=customer_id,
+            customerID=canonical_id,
             customer=customer_record_copy,
             churnProbability=round(prob, 4),
             riskCategory=risk_category,

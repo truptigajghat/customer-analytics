@@ -62,6 +62,14 @@ export default function ModelPerformance() {
     });
   }, [data]);
 
+  const aucById = useMemo(
+    () =>
+      Object.fromEntries(
+        (data?.models ?? []).map((m) => [m.id, toRatio(m.rocAuc).toFixed(3)])
+      ) as Record<ModelComparisonItem['id'], string>,
+    [data]
+  );
+
   if (loading) return <LoadingState variant="page" />;
   if (error || !data || !selectedModel) {
     return (
@@ -240,7 +248,11 @@ export default function ModelPerformance() {
 
         <ChartCard
           title="Model Benchmark Comparison"
-          subtitle="Side-by-side placeholder percentages across all five evaluation metrics"
+          subtitle={
+            data.isDemoData
+              ? 'Side-by-side placeholder percentages across all five evaluation metrics'
+              : `Held-out test split comparison across all five evaluation metrics (${cmTotal.toLocaleString()} customers)`
+          }
         >
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -283,7 +295,7 @@ export default function ModelPerformance() {
       {/* ROC Curve + Precision-Recall Curve */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChartCard
-          title="ROC Curve (Illustrative)"
+          title={data.isDemoData ? 'ROC Curve (Illustrative)' : 'ROC Curve · Held-Out Test Split'}
           subtitle="True Positive Rate vs. False Positive Rate across classification thresholds"
         >
           <div className="h-72 w-full">
@@ -303,7 +315,7 @@ export default function ModelPerformance() {
                 <Line
                   type="monotone"
                   dataKey="randomForest"
-                  name="Random Forest (0.884)"
+                  name={`Random Forest (${aucById.random_forest ?? '—'})`}
                   stroke={CHART_COLORS.primary}
                   strokeWidth={2.2}
                   dot={false}
@@ -311,7 +323,7 @@ export default function ModelPerformance() {
                 <Line
                   type="monotone"
                   dataKey="logisticRegression"
-                  name="Logistic Reg. (0.847)"
+                  name={`Logistic Reg. (${aucById.logistic_regression ?? '—'})`}
                   stroke={CHART_COLORS.emerald}
                   strokeWidth={2}
                   dot={false}
@@ -319,7 +331,7 @@ export default function ModelPerformance() {
                 <Line
                   type="monotone"
                   dataKey="decisionTree"
-                  name="Decision Tree (0.791)"
+                  name={`Decision Tree (${aucById.decision_tree ?? '—'})`}
                   stroke={CHART_COLORS.amber}
                   strokeWidth={2}
                   dot={false}
@@ -339,7 +351,11 @@ export default function ModelPerformance() {
         </ChartCard>
 
         <ChartCard
-          title="Precision-Recall Curve (Illustrative)"
+          title={
+            data.isDemoData
+              ? 'Precision-Recall Curve (Illustrative)'
+              : 'Precision-Recall Curve · Held-Out Test Split'
+          }
           subtitle="Precision trade-off across recall levels for churn positive class"
         >
           <div className="h-72 w-full">

@@ -69,7 +69,7 @@ export function CustomerProfileCard({
             variant={customer.Churn === 'Yes' ? 'danger' : 'success'}
           />
           <StatusBadge
-            label={`${customer.riskTier} Risk`}
+            label={`Profile ${customer.riskTier} Risk`}
             variant={riskToVariant(customer.riskTier)}
           />
           {action}

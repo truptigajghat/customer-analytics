@@ -13,9 +13,12 @@ import urllib.error
 BASE_URL = "http://127.0.0.1:8000"
 
 
-def api_call(endpoint: str, method: str = "GET", payload: dict = None):
+def api_call(endpoint: str, method: str = "GET", payload: dict = None, headers: dict = None):
     url = f"{BASE_URL}{endpoint}"
     req = urllib.request.Request(url, method=method)
+    if headers:
+        for k, v in headers.items():
+            req.add_header(k, v)
     if payload is not None:
         req.add_header("Content-Type", "application/json")
         body = json.dumps(payload).encode("utf-8")
@@ -32,6 +35,25 @@ def api_call(endpoint: str, method: str = "GET", payload: dict = None):
         except Exception:
             data = {"raw": raw}
         return e.code, data
+
+
+def api_call_with_headers(endpoint: str, method: str = "GET", headers: dict = None):
+    url = f"{BASE_URL}{endpoint}"
+    req = urllib.request.Request(url, method=method)
+    if headers:
+        for k, v in headers.items():
+            req.add_header(k, v)
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return resp.status, dict(resp.headers), data
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8")
+        try:
+            data = json.loads(raw)
+        except Exception:
+            data = {"raw": raw}
+        return e.code, dict(e.headers), data
 
 
 class TestApiEndpoints(unittest.TestCase):
@@ -163,13 +185,13 @@ class TestApiEndpoints(unittest.TestCase):
         self.assertFalse(data["isDemoData"])
 
     def test_analytics_overview_date_ranges(self):
-        """Verify 30d/90d/6m/12m and invalid fallback slice modeled trends while preserving KPIs."""
+        """Verify 30d/90d/6m/12m and invalid fallback slice modeled trends chronologically while preserving KPIs."""
         expected_counts = {
             "30d": ("30d", 2, "Oct 2026"),
             "90d": ("90d", 3, "Sep 2026"),
             "6m": ("6m", 6, "Jun 2026"),
-            "12m": ("12m", 12, "Dec 2026"),
-            "invalid": ("12m", 12, "Dec 2026"),
+            "12m": ("12m", 12, "Dec 2025"),
+            "invalid": ("12m", 12, "Dec 2025"),
         }
         baseline_kpis = None
         for req_range, (norm_range, count, first_month) in expected_counts.items():
@@ -179,10 +201,36 @@ class TestApiEndpoints(unittest.TestCase):
             self.assertEqual(len(data["monthlyTrends"]), count)
             self.assertEqual(data["monthlyTrends"][0]["month"], first_month)
             self.assertEqual(data["monthlyTrends"][-1]["month"], "Nov 2026")
+            if count == 12:
+                months = [m["month"] for m in data["monthlyTrends"]]
+                self.assertEqual(months[:2], ["Dec 2025", "Jan 2026"])
             if baseline_kpis is None:
                 baseline_kpis = data["kpis"]
             else:
                 self.assertEqual(data["kpis"], baseline_kpis)
+
+    def test_get_customers_invalid_pagination_returns_400_with_cors(self):
+        """Verify invalid page/page_size query parameters return HTTP 400 JSON with CORS headers."""
+        origin = "https://churnq.vercel.app"
+        for qs in ["page=abc", "page=0", "page=-2", "page_size=abc", "page_size=0", "page_size=9999"]:
+            status, hdrs, data = api_call_with_headers(
+                f"/api/v1/customers?{qs}",
+                headers={"Origin": origin},
+            )
+            self.assertEqual(status, 400, f"Expected 400 for {qs}, got {status}")
+            self.assertIn("detail", data)
+            acao = hdrs.get("Access-Control-Allow-Origin") or hdrs.get("access-control-allow-origin")
+            self.assertEqual(acao, origin, f"Missing CORS header on 400 response for {qs}")
+
+    def test_predict_normalizes_customer_id_and_preserves_profile_risk(self):
+        """Verify CUST-7590 alias returns canonical customerID and distinct profile heuristic vs ML risk."""
+        status, data = api_call("/api/v1/predict", method="POST", payload={"customer_id": "CUST-7590"})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["customerID"], "7590-VHVEG")
+        self.assertEqual(data["customer"]["customerID"], "7590-VHVEG")
+        self.assertEqual(data["customer"]["riskTier"], "Medium")
+        self.assertEqual(data["riskCategory"], "High")
+        self.assertGreaterEqual(data["churnProbability"], 0.65)
 
     def test_customer_analytics_endpoint(self):
         """Verify GET /api/v1/analytics/customers returns distributions for all attributes."""
@@ -245,13 +293,18 @@ class TestApiEndpoints(unittest.TestCase):
         self.assertIn("Lost", segment_names)
 
     def test_business_insights_endpoint(self):
-        """Verify GET /api/v1/insights returns revenue at risk and strategic recommendations."""
+        """Verify GET /api/v1/insights returns revenue at risk and non-zero exposure across contracts."""
         status, data = api_call("/api/v1/insights")
         self.assertEqual(status, 200)
         self.assertGreater(data["totalMrrAtRisk"], 50000)
         self.assertGreater(data["highRiskAccountsCount"], 500)
         self.assertGreater(len(data["keyDrivers"]), 0)
         self.assertGreater(len(data["opportunities"]), 0)
+        by_contract = {item["contract"]: item for item in data["revenueAtRiskByContract"]}
+        for contract in ("Month-to-month", "One year", "Two year"):
+            self.assertIn(contract, by_contract)
+            self.assertGreater(by_contract[contract]["customersAtRisk"], 0)
+            self.assertGreater(by_contract[contract]["mrrAtRisk"], 0.0)
 
 
 if __name__ == "__main__":

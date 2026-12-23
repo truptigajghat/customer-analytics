@@ -47,10 +47,28 @@ def _extract_customer_filters(params) -> dict:
     }
 
 
+def _parse_positive_int(params, name: str, default: int, max_value: int = 500) -> int:
+    """Parse and validate a positive integer query parameter."""
+    raw = params.get(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        raise ValueError(f"Query parameter '{name}' must be a valid integer.")
+    if value < 1 or value > max_value:
+        raise ValueError(f"Query parameter '{name}' must be between 1 and {max_value}.")
+    return value
+
+
 async def get_customers(request: Request) -> JSONResponse:
     params = request.query_params
-    page = int(params.get("page", 1))
-    page_size = int(params.get("page_size", 10))
+    try:
+        page = _parse_positive_int(params, "page", default=1, max_value=10000)
+        page_size = _parse_positive_int(params, "page_size", default=10, max_value=500)
+    except ValueError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+
     sort_by = params.get("sort_by", "tenure")
     sort_dir = params.get("sort_dir", "desc")
 

@@ -328,7 +328,7 @@ export default function CustomerAnalytics() {
     },
     {
       key: 'riskTier',
-      header: 'Status / Risk',
+      header: 'Status / Profile Risk',
       sortable: true,
       render: (c) =>
         c.Churn === 'Yes' ? (
@@ -396,6 +396,7 @@ export default function CustomerAnalytics() {
             type="button"
             onClick={handleExportCsv}
             disabled={!tableState.data || tableState.data.items.length === 0}
+            title="Exports the currently visible table page rows to CSV"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-40 whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
@@ -604,7 +605,7 @@ export default function CustomerAnalytics() {
               Customer Directory
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Click any row to inspect full subscriber profile and service configuration
+              Click any row to inspect subscriber profile · Export Page CSV downloads current page rows ({tableState.data?.items.length ?? 0} visible)
             </p>
           </div>
         </div>

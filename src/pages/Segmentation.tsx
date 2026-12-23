@@ -25,6 +25,7 @@ import { getCustomerSegments } from '../services/analyticsService';
 import { getCustomers } from '../services/customerService';
 import { USE_DEMO_DATA } from '../services/api';
 import type { SegmentMetric } from '../types/analytics';
+import type { CustomerSegmentName } from '../types/customer';
 import { formatCurrency, formatNumber } from '../utils/formatters';
 
 const SEGMENT_BAR_COLORS: Record<string, string> = {
@@ -50,11 +51,14 @@ export default function Segmentation() {
   );
 
   const membersState = useAsyncData(
-    () => getCustomers({ filters: { search: selectedSegmentName }, pageSize: 6 }),
+    () => getCustomers({ filters: { segment: selectedSegmentName as CustomerSegmentName }, pageSize: 6 }),
     [selectedSegmentName]
   );
 
   const sampleMembers = useMemo(() => {
+    if (membersState.loading) {
+      return [];
+    }
     if (membersState.data?.items && membersState.data.items.length > 0) {
       return membersState.data.items;
     }
@@ -62,7 +66,7 @@ export default function Segmentation() {
       return MOCK_CUSTOMERS.filter((c) => c.segment === selectedSegmentName);
     }
     return [];
-  }, [membersState.data, selectedSegmentName]);
+  }, [membersState.loading, membersState.data, selectedSegmentName]);
 
   if (loading) return <LoadingState variant="page" />;
   if (error || !data) {
@@ -221,7 +225,16 @@ export default function Segmentation() {
           subtitle={selectedSegment.recommendedPlaybook}
         >
           <div className="divide-y divide-[var(--border-subtle)]">
-            {sampleMembers.map((c) => (
+            {membersState.loading ? (
+              <p className="py-4 text-xs text-[var(--text-muted)]">
+                Loading {selectedSegment.name} segment accounts...
+              </p>
+            ) : sampleMembers.length === 0 ? (
+              <p className="py-4 text-xs text-[var(--text-muted)]">
+                No accounts found in the {selectedSegment.name} segment.
+              </p>
+            ) : (
+              sampleMembers.map((c) => (
               <div
                 key={c.customerID}
                 className="flex flex-wrap items-center justify-between gap-4 py-3 first:pt-0 last:pb-0 text-xs"
@@ -259,7 +272,8 @@ export default function Segmentation() {
                   </button>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
         </ChartCard>
       )}

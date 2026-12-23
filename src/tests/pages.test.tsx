@@ -31,9 +31,7 @@ function renderWithProviders(ui: React.ReactElement, initialRoute = '/') {
 }
 
 function setupDefaultFetchMocks() {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((input: RequestInfo | URL, _init?: RequestInit) => {
+  const fetchMock = vi.fn((input: RequestInfo | URL, _init?: RequestInit) => {
       const url = input.toString();
       if (url.includes('/api/v1/analytics/overview')) {
         return Promise.resolve({
@@ -85,8 +83,9 @@ function setupDefaultFetchMocks() {
         } as Response);
       }
       return Promise.reject(new Error(`Unhandled URL: ${url}`));
-    })
-  );
+    });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
 }
 
 describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () => {
@@ -107,6 +106,9 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
 
     expect(screen.getByText(/Portfolio-wide KPIs/i)).toBeDefined();
     expect(screen.queryByText(/Sample preview dataset/i)).toBeNull();
+    expect(screen.getByText(/Avg\. 12-Month Cohort Retention/i)).toBeDefined();
+    expect(screen.getAllByText(/78\.2%/i).length).toBe(2);
+    expect(screen.queryByText(/75\.8%/i)).toBeNull();
     expect(screen.getByText(/Total Customers/i)).toBeDefined();
     expect(screen.getByText(/7,043/i)).toBeDefined();
     expect(screen.getByText(/Monthly Recurring Revenue/i)).toBeDefined();
@@ -141,7 +143,8 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
     expect((searchInput as HTMLInputElement).value).toBe('3668-QPYBK');
   });
 
-  it('4. Customer Segmentation page renders behavioral cohort analysis and segment cards', async () => {
+  it('4. Customer Segmentation page queries exact segment filter and prevents stale rows', async () => {
+    const fetchMock = setupDefaultFetchMocks();
     renderWithProviders(<Segmentation />);
 
     await waitFor(() => {
@@ -150,9 +153,13 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
 
     expect(screen.getAllByText(/At-Risk/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/14.1%/i)).toBeDefined();
+
+    const calledUrls = fetchMock.mock.calls.map((c) => c[0].toString());
+    expect(calledUrls.some((u) => u.includes('/api/v1/customers') && u.includes('segment=At-Risk'))).toBe(true);
+    expect(calledUrls.some((u) => u.includes('/api/v1/customers') && u.includes('search=At-Risk'))).toBe(false);
   });
 
-  it('5. Churn Prediction page renders lookup panel, sample selector, and prediction result', async () => {
+  it('5. Churn Prediction page renders accurate preset labels and prediction result', async () => {
     renderWithProviders(<ChurnPrediction />);
 
     await waitFor(() => {
@@ -160,17 +167,19 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
     });
 
     expect(screen.getByText(/Run Churn Prediction/i)).toBeDefined();
+    expect(screen.getByText(/3668-QPYBK · High Risk \(Month-to-Month · DSL\)/i)).toBeDefined();
+    expect(screen.getByText(/5575-GNVDE · Low Risk \(One-Year Contract\)/i)).toBeDefined();
     expect(screen.queryByText(/Load Prediction Preview/i)).toBeNull();
 
     // Prediction results rendered
     await waitFor(() => {
       expect(screen.getByText(/75.9%/i)).toBeDefined();
-      expect(screen.getAllByText(/High Risk/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/ML High Risk/i)).toBeDefined();
       expect(screen.getByText(/Contract Structure/i)).toBeDefined();
     });
   });
 
-  it('6. Model Performance page renders benchmark comparison cards across 3 models', async () => {
+  it('6. Model Performance page renders held-out live labels without placeholder or stale ROC strings', async () => {
     renderWithProviders(<ModelPerformance />);
 
     await waitFor(() => {
@@ -179,6 +188,10 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
 
     expect(screen.getByText(/Logistic Regression/i)).toBeDefined();
     expect(screen.getByText(/Decision Tree/i)).toBeDefined();
+    expect(screen.getByText(/ROC Curve · Held-Out Test Split/i)).toBeDefined();
+    expect(screen.getByText(/Precision-Recall Curve · Held-Out Test Split/i)).toBeDefined();
+    expect(screen.queryByText(/placeholder percentages/i)).toBeNull();
+    expect(screen.queryByText(/ROC Curve \(Illustrative\)/i)).toBeNull();
   });
 
   it('7. Business Insights page renders strategic recommendations and revenue at risk', async () => {
@@ -361,5 +374,27 @@ describe('React Dashboard Component Tests (All 6 Pages & Core Workflows)', () =>
       const urls = fetchMock.mock.calls.map((c) => c[0].toString());
       expect(urls.some((u) => u.includes('/api/v1/analytics/overview?range=30d'))).toBe(true);
     });
+  });
+
+  it('12. Navbar notifications match dataset records and mobile sidebar closes on Escape', async () => {
+    renderWithProviders(
+      <AppLayout>
+        <Overview />
+      </AppLayout>,
+      '/'
+    );
+
+    const bellBtn = screen.getByLabelText(/Toggle notifications/i);
+    fireEvent.click(bellBtn);
+    expect(screen.getByText(/7590-VHVEG \(Ellie Jackson\)/i)).toBeDefined();
+    expect(screen.getByText(/9305-CDSKC \(Chloe Blackwood\)/i)).toBeDefined();
+    expect(screen.queryByText(/sample cohort/i)).toBeNull();
+
+    const menuBtn = screen.getByLabelText(/Open navigation menu/i);
+    fireEvent.click(menuBtn);
+    expect(screen.getByLabelText(/Close navigation menu/i)).toBeDefined();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByLabelText(/Close navigation menu/i)).toBeNull();
   });
 });
